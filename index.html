@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Character Creator</title>
+    <style>
+        /* General Page Styling */
+        body {
+            font-family: 'Arial', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #f0f4f8;
+            height: 100vh;
+            margin: 0;
+        }
+
+        h1 { margin-bottom: 20px; color: #333; }
+
+        /* --- THE CHARACTER CREATOR CONTAINER --- */
+        .creator-container {
+            position: relative;
+            width: 300px;
+            height: 400px;
+            border: 4px solid #333;
+            border-radius: 10px;
+            overflow: hidden; /* Keeps images inside the box */
+            background-color: white;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        /* --- LAYER 1: BASE CHARACTER (Background) --- */
+        /* This sits behind everything */
+        .base-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1; /* Lowest priority */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .base-layer img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* --- LAYER 2: THE STACKED CAROUSELS (Foreground) --- */
+        /* This sits on top of the base */
+        .accessories-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2; /* Higher priority */
+            display: flex;
+            flex-direction: column; /* Stacks Top and Bottom */
+        }
+
+        /* Shared styles for Top (Hair) and Bottom (Shirt) sections */
+        .carousel-section {
+            position: relative;
+            width: 100%;
+            height: 50%; /* Each takes up exactly half the height */
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0; /* Ensures no gap */
+        }
+
+        .carousel-section img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Ensures the transparent PNG fits */
+            pointer-events: none; /* Clicks pass through to buttons */
+        }
+
+        /* --- NAVIGATION BUTTONS --- */
+        .nav-btn {
+            background-color: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            z-index: 10;
+            font-weight: bold;
+            border-radius: 50%;
+            margin: 0 10px;
+            transition: background 0.3s;
+        }
+
+        .nav-btn:hover {
+            background-color: rgba(0, 0, 0, 0.8);
+        }
+
+        /* Positioning Base Controls at the very bottom center */
+        .base-controls {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .base-controls span {
+            font-size: 12px;
+            background: white;
+            padding: 2px 5px;
+            border-radius: 4px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <h1>Character Creator</h1>
+
+    <div class="creator-container">
+        
+        <div class="base-layer">
+            <img id="base-img" src="https://via.placeholder.com/300x400/ffccaa/333?text=Base+Skin+1" alt="Base Character">
+        </div>
+
+        <div class="accessories-layer">
+            
+            <div class="carousel-section" id="hair-section">
+                <button class="nav-btn" onclick="changeHair(-1)">&#10094;</button>
+                <img id="hair-img" src="https://via.placeholder.com/300x200/555555/fff?text=Hair+Style+1" alt="Hair">
+                <button class="nav-btn" onclick="changeHair(1)">&#10095;</button>
+            </div>
+
+            <div class="carousel-section" id="shirt-section">
+                <button class="nav-btn" onclick="changeShirt(-1)">&#10094;</button>
+                <img id="shirt-img" src="https://via.placeholder.com/300x200/007bff/fff?text=Shirt+Style+1" alt="Shirt">
+                <button class="nav-btn" onclick="changeShirt(1)">&#10095;</button>
+            </div>
+
+        </div>
+
+        <div class="base-controls">
+            <button class="nav-btn" onclick="changeBase(-1)">&#10094;</button>
+            <span>Skin/Base</span>
+            <button class="nav-btn" onclick="changeBase(1)">&#10095;</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA CONFIGURATION ---
+        // Replace these URLs with your actual image paths (e.g., 'images/hair1.png')
+        
+        const baseImages = [
+            "https://via.placeholder.com/300x400/ffccaa/333?text=Base+Skin+1",
+            "https://via.placeholder.com/300x400/8d5524/fff?text=Base+Skin+2",
+            "https://via.placeholder.com/300x400/c68642/fff?text=Base+Skin+3"
+        ];
+
+        const hairImages = [
+            "https://via.placeholder.com/300x200/ff0000/fff?text=Red+Hair",
+            "https://via.placeholder.com/300x200/ffff00/333?text=Blonde+Hair",
+            "https://via.placeholder.com/300x200/000000/fff?text=Black+Hair"
+        ];
+
+        const shirtImages = [
+            "https://via.placeholder.com/300x200/0000ff/fff?text=Blue+Shirt",
+            "https://via.placeholder.com/300x200/00ff00/333?text=Green+Shirt",
+            "https://via.placeholder.com/300x200/800080/fff?text=Purple+Shirt"
+        ];
+
+        // --- STATE TRACKING ---
+        let baseIndex = 0;
+        let hairIndex = 0;
+        let shirtIndex = 0;
+
+        // --- FUNCTIONS ---
+
+        function changeBase(direction) {
+            baseIndex += direction;
+            // Loop functionality
+            if (baseIndex < 0) baseIndex = baseImages.length - 1;
+            if (baseIndex >= baseImages.length) baseIndex = 0;
+            
+            document.getElementById('base-img').src = baseImages[baseIndex];
+        }
+
+        function changeHair(direction) {
+            hairIndex += direction;
+            if (hairIndex < 0) hairIndex = hairImages.length - 1;
+            if (hairIndex >= hairImages.length) hairIndex = 0;
+
+            document.getElementById('hair-img').src = hairImages[hairIndex];
+        }
+
+        function changeShirt(direction) {
+            shirtIndex += direction;
+            if (shirtIndex < 0) shirtIndex = shirtImages.length - 1;
+            if (shirtIndex >= shirtImages.length) shirtIndex = 0;
+
+            document.getElementById('shirt-img').src = shirtImages[shirtIndex];
+        }
+
+    </script>
+</body>
+</html>
